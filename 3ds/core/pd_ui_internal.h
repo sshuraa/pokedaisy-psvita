@@ -163,6 +163,10 @@ enum setting_row {
     SETTING_NUZLOCKE,
     SETTING_LANGUAGE,   // LANGUAGE: a pick-list, AUTO first
     SETTING_FONT_TYPE,  // hosts with hasFontType: PIXEL SMALL / PIXEL
+    SETTING_COMPANION_VIEW, // hosts with oneScreen: WINDOW / SIDE PANEL, flips in place
+    SETTING_BACKGROUND,     // ... ANIMATED / OFF
+    SETTING_FRAME,          // ... OVERLAY: NONE / DAISY / BEZEL, steps in place
+    SETTING_CLICK,          // ... CLICK SOUND: ON / OFF
     // ZOOM must stay out of SETTING_SCENE's block: its rows are SETTING_SCENE + i, so a setting sat inside it read
     // as a scene row (ZOOM's tap opened a scene's pick-list instead and the step never changed).
     SETTING_FRONT,      // + i: the frontend's own rows (pd_host_info.front*), 8 of them at most
