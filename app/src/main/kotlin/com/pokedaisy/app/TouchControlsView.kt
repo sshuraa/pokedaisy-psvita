@@ -71,7 +71,9 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (passMisses && ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            val p = placed
+            // Less the buttons stepped aside for a DS battle's menu ([covered]): they took its taps (RUN, the move cards'
+            // back arrow) though they were neither drawn nor pressed.
+            val p = placed?.let { pl -> covered?.let { pl.uncovering(it.left, it.top, it.right, it.bottom) } ?: pl }
             if (p == null || TouchGeometry.hits(p, ev.x, ev.y, 10 * p.dp).isEmpty()) return false
         }
         return super.dispatchTouchEvent(ev)
@@ -134,6 +136,9 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
     /** Nothing is open over the game (UI thread, asked before every draw): the input windows may take the fingers. */
     var inputAllowed: () -> Boolean = { false }
 
+    /** UI controls to leave clear, in window coordinates; native hosts supply their current measured bounds. */
+    var inputExclusions: () -> List<androidx.compose.ui.unit.IntRect> = { emptyList() }
+
     /** Before each draw of the window this is in: the input windows follow the buttons, and step aside under an overlay. */
     private val preDraw = android.view.ViewTreeObserver.OnPreDrawListener { syncInputWindows(); true }
     private var observer: android.view.ViewTreeObserver? = null
@@ -158,7 +163,7 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
         val show = visibility == VISIBLE && isAttachedToWindow
         if (!show && inputWindows == null) return
         val windows = inputWindows ?: TouchInputWindows(this, tracker).also { inputWindows = it }
-        windows.sync(hitModel.takeIf { show }, show && inputAllowed())
+        windows.sync(hitModel.takeIf { show }, show && inputAllowed(), if (show) inputExclusions() else emptyList())
     }
 
     /** UI thread, from the activity's onConfigurationChanged: new input windows start from the new configuration
@@ -192,7 +197,7 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
                     gameAspect = gameAspect, gameBoy = !shoulders, ffOn = ffOn, ds = dsButtons, skin = skin,
                     modifier = androidx.compose.ui.Modifier.fillMaxSize(),
                     onPlaced = { placed = it; onPlaced?.invoke() },
-                    tracker = tracker.also { it.xyKeys = !dsButtons },
+                    tracker = tracker,
                     onHitModel = { hitModel = it; syncInputWindows() },
                     unavailable = unavailable,
                     covered = covered,

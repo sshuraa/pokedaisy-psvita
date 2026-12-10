@@ -31,6 +31,7 @@ import org.junit.Test
  *     ./gradlew :app:recordPaparazziDebug --tests '*TouchHud*ScreenshotTest'
  */
 class TouchHudScreenshotTest {
+    @Before fun hosts() = installTestHosts(paparazzi.context)
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 2460, screenHeight = 1080, orientation = ScreenOrientation.LANDSCAPE),
@@ -49,6 +50,10 @@ class TouchHudScreenshotTest {
     @Test fun sides() = paparazzi.snapshot { TouchHudScene(TouchControlsStyle()) }
 
     @Test fun raisedLarge() = paparazzi.snapshot { TouchHudScene(TouchControlsStyle(preset = TouchPreset.RAISED, size = TouchSize.LARGE)) }
+
+    /** A DS game's corners (LARGE + SMALL / PIP: the picture on the left, its touch screen on the right) over CLASSIC's
+     * D-pad: the balls and buttons step off it (a player's report, 1.7.0 beta 3: PC / BAG / COMPANION sat on it). */
+    @Test fun dsCornerOverDpad() = paparazzi.snapshot { TouchHudScene(TouchControlsStyle(preset = TouchPreset.CLASSIC), dsCorner = true, pictureLeft = true) }
 
     companion object {
         /** GitHub #493's buttons, where its screenshot has them (centres, px at 2460x1080), at size LARGE. */
@@ -77,6 +82,7 @@ class TouchHudScreenshotTest {
 
 /** 16:9 (1920x1080): SIDES gives way to CLASSIC, whose D-pad and A / B reach into the picture. */
 class TouchHud169ScreenshotTest {
+    @Before fun hosts() = installTestHosts(paparazzi.context)
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1920, screenHeight = 1080, orientation = ScreenOrientation.LANDSCAPE),
@@ -99,14 +105,14 @@ class TouchHud169ScreenshotTest {
 /** EXPAND across the screen, the HUD (CORNERS) and the controls over it, the HUD kept to the game's middle columns
  * and clear of the rows along their edges, worked out as TouchControlsView does. */
 @Composable
-private fun TouchHudScene(touch: TouchControlsStyle, hud: FieldHudStyle = FieldHudStyle()) {
+private fun TouchHudScene(touch: TouchControlsStyle, hud: FieldHudStyle = FieldHudStyle(), dsCorner: Boolean = false, pictureLeft: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val dp = LocalDensity.current.density
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val placed = TouchGeometry.place(touch, w, h, dp, portrait = false)
         val gameW = minOf(w, h * 1.5f)
-        val l = (w - gameW) / 2
+        val l = if (pictureLeft) 0f else (w - gameW) / 2
         val (top, bottom) = TouchGeometry.hudClear(placed, l, l + gameW)
         FakeGame(Modifier.fillMaxSize())
         FieldHud(
@@ -115,6 +121,7 @@ private fun TouchHudScene(touch: TouchControlsStyle, hud: FieldHudStyle = FieldH
             // EXPAND under touch controls: the game's middle columns (PokeDaisyActivity's hudTouchFrame).
             frame = Rect(l, 0f, l + gameW, Float.MAX_VALUE),
             avoid = placed.items.map { Rect(it.left, it.top, it.right, it.bottom) },
+            dsCorner = dsCorner,
         )
         TouchControls(touch, portrait = false, input = TouchInput(), modifier = Modifier.fillMaxSize())
     }
